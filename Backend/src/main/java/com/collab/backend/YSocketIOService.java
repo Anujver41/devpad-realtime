@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 
@@ -22,6 +23,7 @@ public class YSocketIOService {
 
     private final SocketIOServer server;
     private final Map<String, List<byte[]>> roomUpdates = new ConcurrentHashMap<>();
+    private final Map<String, Map<UUID, byte[]>> roomAwareness = new ConcurrentHashMap<>();
 
     public YSocketIOService(SocketIOServer server) {
         this.server = server;
@@ -41,14 +43,20 @@ public class YSocketIOService {
     private void registerRoomNamespace(String namespaceName) {
         SocketIONamespace namespace = server.addNamespace(namespaceName);
         List<byte[]> updates = roomUpdates.computeIfAbsent(namespaceName, k -> new CopyOnWriteArrayList<>());
+        Map<UUID, byte[]> awarenessByClient = roomAwareness.computeIfAbsent(namespaceName, k -> new ConcurrentHashMap<>());
 
         namespace.addConnectListener(client -> {
-            // Replay stored updates so newly joined clients receive current document state
+            // Replay stored updates and active awareness states to newly joined clients
             for (byte[] update : updates) {
                 client.sendEvent("sync-step-2", (Object) update);
             }
+            for (byte[] awareness : awarenessByClient.values()) {
+                client.sendEvent("awareness-update", (Object) awareness);
+            }
             client.sendEvent("sync-step-1", (Object) EMPTY_STATE_VECTOR);
         });
+
+        namespace.addDisconnectListener(client -> awarenessByClient.remove(client.getSessionId()));
 
         namespace.addEventListener("sync-step-1", byte[].class, (client, data, ackSender) -> {
             broadcastToOthers(namespace, client, "sync-step-1", data);
@@ -73,6 +81,7 @@ public class YSocketIOService {
 
         namespace.addEventListener("awareness-update", byte[].class, (client, data, ackSender) -> {
             if (data != null) {
+                awarenessByClient.put(client.getSessionId(), data);
                 broadcastToOthers(namespace, client, "awareness-update", data);
             }
         });

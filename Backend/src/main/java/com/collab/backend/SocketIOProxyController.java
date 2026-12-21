@@ -33,7 +33,7 @@ public class SocketIOProxyController {
     @Value("${socketio.port:3001}")
     private int socketIoPort;
 
-    @RequestMapping("/socket.io/**")
+    @RequestMapping(value = "/socket.io/**", headers = "!Upgrade")
     public ResponseEntity<byte[]> proxySocketIO(
             HttpServletRequest request,
             @RequestBody(required = false) byte[] body
