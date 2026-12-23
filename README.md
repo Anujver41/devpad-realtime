@@ -2,6 +2,9 @@
 
 A production-ready, real-time collaborative code editor powered by **React**, **Monaco Editor**, **Yjs**, **Socket.IO**, and **Java Spring Boot**, containerized with **Docker** and deployed on **AWS ECS**.
 
+## Live Deployment
+- **Deployed URL (AWS ECS + ALB)**: [http://docker-aws-alb-1240578941.ap-southeast-2.elb.amazonaws.com](http://docker-aws-alb-1240578941.ap-southeast-2.elb.amazonaws.com)
+
 ## Features
 - **Real-Time Collaborative Editing**: Conflict-free CRDT synchronization via Yjs and Monaco Editor.
 - **Live User Presence**: Active collaborators list using Yjs awareness over Socket.IO.
